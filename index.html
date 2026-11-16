@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Pattern tester">
 
-    <!-- Иконка для iOS -->
+    <!-- Icon for iOS -->
 <!--    <link rel="apple-touch-icon" href="/icons/icon-180.png">-->
 
     <title>Pattern tester</title>
@@ -70,6 +70,32 @@
             border-radius: 8px;
             padding: 8px;
         }
+        .inputWrapper {
+            display: flex;
+            width: 100%;
+        }
+        .fileLabel {
+            display: flex;
+            padding: 10px 16px;
+            background: #eee;
+            cursor: pointer;
+            border-radius: 4px;
+            width: 100%;
+            justify-content: center;
+        }
+        .clearButton {
+            border: none;
+            background: transparent;
+            color: #888;
+            font-size: 22px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+
+        .clearButton:hover {
+            color: #e53935;
+        }
     </style>
 </head>
 <body>
@@ -77,12 +103,18 @@
         <div class="panel_wrapper">
             <span>Preview settings</span>
             <div class="panel">
-                <div>
-                    <input type="file" id="imageInput" accept="image/*" />
+                <div class="inputWrapper">
+                    <label for="imageInput" id="imageName" class="fileLabel">
+                        Please choose image
+                    </label>
+                    <input type="file" id="imageInput" accept="image/*" hidden />
+                    <button type="button" id="clearButton" class="clearButton" aria-label="Clear file">
+                        &times;
+                    </button>
                 </div>
                 <hr class="brake">
                 <div>
-                    <span>Repeat mode</span>
+                    <label for="repeatMode">Repeat mode</label>
                     <select id="repeatMode">
                         <option value="repeat">repeat</option>
                         <option value="no-repeat">no-repeat</option>
@@ -92,21 +124,21 @@
                 </div>
                 <hr class="brake">
                 <div>
-                    <span>Preview dimensions (px)</span>
+                    <label for="dimensions">Preview dimensions (px)</label>
                     <input id="dimensions" type="number" value="600"/>
                 </div>
                 <hr class="brake">
                 <div class="wrapper" style="width: 600px;">
-                    <div>Rotate: <span id="rotateValue">0</span></div>
+                    <label for="rotateRange">Rotate: <span id="rotateValue">0</span></label>
                     <input type="range" id="rotateRange" min="0" max="270" step="90" value="0">
                 </div>
                 <hr class="brake">
                 <div class="wrapper" style="width: 600px;">
-                    <div>Scale: <span id="scaleValue">1</span></div>
+                    <label for="scaleRange">Scale: <span id="scaleValue">1</span></label>
                     <input type="range" id="scaleRange" min="0.1" max="3" step="0.1" value="1" disabled>
                     <div>
                         <input id="fit" type="checkbox" checked/>
-                        <span>Set scale to fit page</span>
+                        <label for="fit">Set scale to fit page</label>
                     </div>
                 </div>
             </div>
@@ -123,6 +155,8 @@
 
     <script>
         const imageInput = document.getElementById('imageInput');
+        const imageName = document.getElementById('imageName');
+        const clearButton = document.getElementById('clearButton');
         const preview = document.getElementById('preview');
         const repeatSelect = document.getElementById('repeatMode');
         const dimensions = document.getElementById('dimensions');
@@ -135,6 +169,11 @@
         const fit = document.getElementById('fit');
 
         let fitPreview = true;
+
+        clearButton.addEventListener('click', () => {
+            imageInput.value = '';
+            imageInput.dispatchEvent(new Event('change', { bubbles: true }));
+        })
 
         dimensions.addEventListener('change', () => {
             const size = dimensions.value;
@@ -167,12 +206,40 @@
 
         imageInput.addEventListener('change', () => {
             const file = imageInput.files[0];
-            if (!file) return;
+            imageName.textContent = imageInput.files.length
+                ? file.name
+                : 'Please choose image';
+
+            if (!file) {
+                dimensions.value = 600;
+                preview.style.width = dimensions.value + 'px';
+                preview.style.height = dimensions.value + 'px';
+                preview.style.backgroundImage = null;
+                scalePreview();
+                return;
+            }
 
             const reader = new FileReader();
             reader.onload = () => {
+                const img = new Image();
+
+                img.onload = () => {
+                    const width = img.naturalWidth;
+                    const height = img.naturalHeight;
+                    const size = Math.max(width, height) * 2;
+
+                    dimensions.value = size;
+                    preview.style.width = size + 'px';
+                    preview.style.height = size + 'px';
+                    scalePreview();
+                };
+
+                if (typeof reader.result !== 'string') return;
+
+                img.src = reader.result;
                 preview.style.backgroundImage = `url(${reader.result})`;
             };
+
             reader.readAsDataURL(file);
         });
 
