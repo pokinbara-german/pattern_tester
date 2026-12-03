@@ -2,14 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
+    <meta name="description" content="Simple tool for pattern textures testing.">
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <!-- iOS -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Pattern tester">
+
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="./assets/icon-192.png">
+    <link rel="manifest" href="./manifest.json">
 
     <!-- Icon for iOS -->
-<!--    <link rel="apple-touch-icon" href="/icons/icon-180.png">-->
+    <link rel="apple-touch-icon" href="assets/icon-180.png">
 
     <title>Pattern tester</title>
     <style>
@@ -270,6 +272,13 @@
 
             reader.readAsDataURL(file);
         });
+
+        //Service worker registration for standalone variant
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js');
+            });
+        }
 
         function scalePreview() {
             if (fitPreview) {
