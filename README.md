@@ -3,6 +3,12 @@ This is simple one page application for testing tile images.\
 You can increase the number in the "dimensions" input if you want more tiles on the screen.\
 The tool will show two tiles by default.
 
+Works on mobile phones and can be installed as a standalone web application.
+
+## Lighthouse metrics:
+![Performance](./badges/lighthouse_performance.svg) ![Accessibility](./badges/lighthouse_accessibility.svg)
+![Best Practices](./badges/lighthouse_best-practices.svg) ![SEO](./badges/lighthouse_seo.svg) ![Agentic browsing](./badges/lighthouse_agentic-browsing.svg)
+
 ## Stack
 <a href="https://wikipedia.org/wiki/HTML">
      <img src="https://user-images.githubusercontent.com/60598547/119217439-c0286e00-bac9-11eb-9c92-93f36757f533.png" 
