@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pattern-tester-v1.0';
+const CACHE_NAME = 'pattern-tester-v1.1';
 const URLS_TO_CACHE = [
     './',
     './index.html',

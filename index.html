@@ -24,11 +24,7 @@
             gap: 1rem;
             align-items: flex-start;
         }
-        .preview_wrapper {
-            width: -webkit-fill-available;
-            width: -moz-available;
-            height: -webkit-fill-available;
-            height: -moz-available;
+        .previewWrapper {
             max-height: 100vh;
             height: 100%;
         }
@@ -47,16 +43,14 @@
             background-color: #cbcbcb;
             width: 100%;
         }
-        .scale-wrapper {
+        .scaleWrapper {
             transform-origin: top left;
             transform: scale(1);
             display: flex;
-            height: -webkit-fill-available;
-            height: -moz-available;
             min-height: 100vmin;
         }
 
-        .rotate-box {
+        .rotateBox {
             transform-origin: center;
             transform: rotate(0deg);
             display: flex;
@@ -64,12 +58,12 @@
         }
         .view {
             display: grid;
-            grid-template-columns: 20% 75%;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
             gap: 1rem;
             height: 100vh;
             min-height: 0;
         }
-        .panel_wrapper {
+        .panelWrapper {
             max-height: 100vh;
         }
         .panel {
@@ -83,18 +77,33 @@
         }
         .inputWrapper {
             display: flex;
+            align-items: center;
+            gap: 0.5rem;
             width: 100%;
         }
         .fileLabel {
             display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            min-width: 0;
             padding: 0.625rem 1rem;
             background: #eee;
             cursor: pointer;
             border-radius: 4px;
-            width: calc(100% - 1.375rem - 0.5rem - 0.625rem - 1rem);
-            justify-content: center;
         }
+
+        .fileName {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 4;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            text-align: center;
+        }
+
         .clearButton {
+            flex-shrink: 0;
             border: none;
             background: transparent;
             color: #888;
@@ -116,26 +125,37 @@
             width: 90%;
         }
 
+        .titleText {
+            display: flex;
+            padding-bottom: 0.5rem;
+        }
+
         @media (orientation: portrait) {
             .view {
                 display: block;
                 width: 100%;
             }
-            .panel_wrapper, .preview_wrapper {
+            .panelWrapper, .previewWrapper {
                 max-width: 100vw;
                 padding-bottom: 1rem;
+            }
+        }
+
+        @media (orientation: landscape) and (max-width: 700px) {
+            .view {
+                grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
             }
         }
     </style>
 </head>
 <body>
     <div class="view">
-        <div class="panel_wrapper">
-            <span>Preview settings</span>
+        <div class="panelWrapper">
+            <span class="titleText">Preview settings</span>
             <div class="panel">
                 <div class="inputWrapper">
-                    <label for="imageInput" id="imageName" class="fileLabel">
-                        Please choose image
+                    <label for="imageInput" class="fileLabel">
+                        <span class="fileName" id="imageName">Please click to choose image</span>
                     </label>
                     <input type="file" id="imageInput" accept="image/*" hidden />
                     <button type="button" id="clearButton" class="clearButton" aria-label="Clear file">
@@ -173,10 +193,10 @@
                 </div>
             </div>
         </div>
-        <div class="preview_wrapper">
-            <span>Pattern preview</span>
-            <div id="scale" class="scale-wrapper">
-                <div id="rotate" class="rotate-box">
+        <div class="previewWrapper" id="previewWrapper">
+            <span class="titleText">Pattern preview</span>
+            <div id="scale" class="scaleWrapper">
+                <div id="rotate" class="rotateBox">
                     <div id="preview" class="preview"></div>
                 </div>
             </div>
@@ -187,6 +207,7 @@
         const imageInput = document.getElementById('imageInput');
         const imageName = document.getElementById('imageName');
         const clearButton = document.getElementById('clearButton');
+        const previewWrapper = document.getElementById('previewWrapper');
         const preview = document.getElementById('preview');
         const repeatSelect = document.getElementById('repeatMode');
         const dimensions = document.getElementById('dimensions');
@@ -238,7 +259,7 @@
             const file = imageInput.files[0];
             imageName.textContent = imageInput.files.length
                 ? file.name
-                : 'Please choose image';
+                : 'Please click to choose image';
 
             if (!file) {
                 dimensions.value = 600;
@@ -273,6 +294,12 @@
             reader.readAsDataURL(file);
         });
 
+        const observer = new ResizeObserver(() => {
+            requestAnimationFrame(scalePreview);
+        });
+
+        observer.observe(document.documentElement);
+
         //Service worker registration for standalone variant
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
@@ -281,20 +308,25 @@
         }
 
         function scalePreview() {
-            if (fitPreview) {
-                const viewport = window.visualViewport;
-                const previewBlock = viewport.width  * 0.80 - 20;
-                const size = dimensions.value;
-                const scale = String(Math.min((previewBlock - 20) / size, 1));
+            if (!preview.style.width) {
+                scaleWrapper.style.scale = '1';
+                return;
+            }
 
-                scaleWrapper.style.scale = scale;
-                if (scale !== '1') {
-                    scaleValue.textContent = parseFloat(scale).toFixed(2);
-                    scaleRange.value = parseFloat(scale).toFixed(2);
-                } else {
-                    scaleValue.textContent = scale;
-                    scaleRange.value = scale;
-                }
+            if (fitPreview) {
+                const size = (Number(dimensions.value) || 600) + 4;
+                const cs = getComputedStyle(previewWrapper);
+                const available =
+                    previewWrapper.clientWidth
+                    - parseFloat(cs.paddingLeft)
+                    - parseFloat(cs.paddingRight);
+
+                const scale = Math.min(available / size, 1);
+                const text = scale === 1 ? '1' : scale.toFixed(2);
+
+                scaleWrapper.style.scale = String(scale);
+                scaleValue.textContent = text;
+                scaleRange.value = text;
             } else {
                 scaleWrapper.style.scale = '1';
                 scaleValue.textContent = '1';
