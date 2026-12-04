@@ -241,17 +241,19 @@
 
         repeatSelect.addEventListener('change', () => {
             preview.style.backgroundRepeat = repeatSelect.value;
+            updateBackgroundPosition();
         });
 
         rotateRange.addEventListener('input', () => {
             rotateValue.textContent = rotateRange.value;
             rotateWrapper.style.rotate = rotateRange.value + 'deg';
+            updateBackgroundPosition();
         });
 
         scaleRange.addEventListener('input', () => {
             if (!fitPreview) {
                 scaleValue.textContent = scaleRange.value;
-                scaleWrapper.style.scale = scaleRange.value;
+                applyScale(Number(scaleRange.value));
             }
         });
 
@@ -307,31 +309,61 @@
             });
         }
 
+        /**
+         * Calculates and sets new scale for preview.
+         */
         function scalePreview() {
             if (!preview.style.width) {
-                scaleWrapper.style.scale = '1';
+                applyScale(1);
                 return;
             }
 
             if (fitPreview) {
                 const size = (Number(dimensions.value) || 600) + 4;
-                const cs = getComputedStyle(previewWrapper);
+                const computedStyle = getComputedStyle(previewWrapper);
                 const available =
                     previewWrapper.clientWidth
-                    - parseFloat(cs.paddingLeft)
-                    - parseFloat(cs.paddingRight);
+                    - parseFloat(computedStyle.paddingLeft)
+                    - parseFloat(computedStyle.paddingRight);
 
                 const scale = Math.min(available / size, 1);
                 const text = scale === 1 ? '1' : scale.toFixed(2);
 
-                scaleWrapper.style.scale = String(scale);
+                applyScale(scale);
                 scaleValue.textContent = text;
                 scaleRange.value = text;
             } else {
-                scaleWrapper.style.scale = '1';
+                applyScale(1);
                 scaleValue.textContent = '1';
                 scaleRange.value = '1';
             }
+        }
+
+        /**
+         * Sets bottom margin as scaling compensation.
+         * @param {Number} scale - scale value
+         */
+        function applyScale(scale) {
+            scaleWrapper.style.scale = String(scale);
+            const height = scaleWrapper.offsetHeight;
+            scaleWrapper.style.marginBottom = `${height * (scale - 1)}px`;
+        }
+
+        /**
+         * Changes background position depending on repeat mode.
+         */
+        function updateBackgroundPosition() {
+            const bgPositions = {
+                0: 'top left',
+                90: 'bottom left',
+                180: 'bottom right',
+                270: 'top right'
+            };
+
+            preview.style.backgroundPosition =
+                repeatSelect.value === 'repeat'
+                    ? 'top left'
+                    : bgPositions[rotateRange.value];
         }
     </script>
 </body>
